@@ -1,5 +1,4 @@
-
-import { Airline, Airplane, Airport, Flight, Person, Pilot, Passenger, Route, RouteLeg } from '../types/models';
+import { Airline, Airplane, Airport, Flight, Person, Pilot, Passenger, Route, RouteLeg, FlightInAir, FlightOnGround, PersonInAir, PersonOnGround, RouteSummary, AlternativeAirport } from '../types/models';
 
 // Mock Airlines
 export const mockAirlines: Airline[] = [
@@ -153,7 +152,7 @@ export const mockFlights: Flight[] = [
 ];
 
 // Mock data for views
-export const mockFlightsInAir = [
+export const mockFlightsInAir: FlightInAir[] = [
   {
     flight_id: 'F003',
     route_id: 'R003',
@@ -166,7 +165,7 @@ export const mockFlightsInAir = [
   }
 ];
 
-export const mockFlightsOnGround = [
+export const mockFlightsOnGround: FlightOnGround[] = [
   {
     flight_id: 'F001',
     route_id: 'R001',
@@ -201,12 +200,12 @@ export const mockFlightsOnGround = [
   }
 ];
 
-export const mockPeopleInAir = [
+export const mockPeopleInAir: PersonInAir[] = [
   {
     person_id: 'P005',
     first_name: 'David',
     last_name: 'Jones',
-    type: 'Pilot',
+    type: 'Pilot' as const,
     flight_id: 'F003',
     departure_airport_id: 'ORD',
     arrival_airport_id: 'JFK'
@@ -215,7 +214,7 @@ export const mockPeopleInAir = [
     person_id: 'PA003',
     first_name: 'James',
     last_name: 'Wilson',
-    type: 'Passenger',
+    type: 'Passenger' as const,
     flight_id: 'F003',
     departure_airport_id: 'ORD',
     arrival_airport_id: 'JFK'
@@ -224,7 +223,7 @@ export const mockPeopleInAir = [
     person_id: 'PA005',
     first_name: 'Richard',
     last_name: 'Taylor',
-    type: 'Passenger',
+    type: 'Passenger' as const,
     flight_id: 'F003',
     departure_airport_id: 'ORD',
     arrival_airport_id: 'JFK'
@@ -233,19 +232,19 @@ export const mockPeopleInAir = [
     person_id: 'PA009',
     first_name: 'Charles',
     last_name: 'Harris',
-    type: 'Passenger',
+    type: 'Passenger' as const,
     flight_id: 'F003',
     departure_airport_id: 'ORD',
     arrival_airport_id: 'JFK'
   }
 ];
 
-export const mockPeopleOnGround = [
+export const mockPeopleOnGround: PersonOnGround[] = [
   {
     person_id: 'P001',
     first_name: 'John',
     last_name: 'Smith',
-    type: 'Pilot',
+    type: 'Pilot' as const,
     airport_id: 'JFK',
     city: 'New York',
     state: 'NY',
@@ -255,7 +254,7 @@ export const mockPeopleOnGround = [
     person_id: 'P002',
     first_name: 'Sarah',
     last_name: 'Johnson',
-    type: 'Pilot',
+    type: 'Pilot' as const,
     airport_id: 'LAX',
     city: 'Los Angeles',
     state: 'CA',
@@ -265,7 +264,7 @@ export const mockPeopleOnGround = [
     person_id: 'P003',
     first_name: 'Michael',
     last_name: 'Williams',
-    type: 'Pilot',
+    type: 'Pilot' as const,
     airport_id: 'ORD',
     city: 'Chicago',
     state: 'IL',
@@ -274,7 +273,7 @@ export const mockPeopleOnGround = [
   // Add more as needed
 ];
 
-export const mockRouteSummaries = [
+export const mockRouteSummaries: RouteSummary[] = [
   {
     route_id: 'R001',
     leg_count: 2,
@@ -317,7 +316,7 @@ export const mockRouteSummaries = [
   }
 ];
 
-export const mockAlternativeAirports = [
+export const mockAlternativeAirports: AlternativeAirport[] = [
   {
     airport_id: 'EWR',
     name: 'Newark Liberty International Airport',
