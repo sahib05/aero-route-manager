@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 import { 
   mockAirlines, 
@@ -29,9 +28,7 @@ import {
   AlternativeAirport 
 } from '../types/models';
 
-// Define the shape of our context
 interface AirlineContextType {
-  // Entities
   airlines: Airline[];
   airplanes: Airplane[];
   airports: Airport[];
@@ -39,7 +36,6 @@ interface AirlineContextType {
   flights: Flight[];
   routes: Route[];
   
-  // Views
   flightsInAir: FlightInAir[];
   flightsOnGround: FlightOnGround[];
   peopleInAir: PersonInAir[];
@@ -47,7 +43,6 @@ interface AirlineContextType {
   routeSummaries: RouteSummary[];
   alternativeAirports: AlternativeAirport[];
   
-  // CRUD operations
   addAirline: (airline: Airline) => void;
   updateAirline: (airline: Airline) => void;
   deleteAirline: (airlineId: string) => void;
@@ -72,7 +67,6 @@ interface AirlineContextType {
   updateRoute: (route: Route) => void;
   deleteRoute: (routeId: string) => void;
   
-  // Business operations
   grantPilotLicense: (pilotId: string, license: string) => void;
   revokePilotLicense: (pilotId: string, license: string) => void;
   
@@ -89,16 +83,13 @@ interface AirlineContextType {
   simulationCycle: () => void;
 }
 
-// Create the context with default values
 const AirlineContext = createContext<AirlineContextType | undefined>(undefined);
 
-// Provider component
 interface AirlineProviderProps {
   children: ReactNode;
 }
 
 export const AirlineProvider: React.FC<AirlineProviderProps> = ({ children }) => {
-  // State for entities
   const [airlines, setAirlines] = useState<Airline[]>(mockAirlines);
   const [airplanes, setAirplanes] = useState<Airplane[]>(mockAirplanes);
   const [airports, setAirports] = useState<Airport[]>(mockAirports);
@@ -106,7 +97,6 @@ export const AirlineProvider: React.FC<AirlineProviderProps> = ({ children }) =>
   const [flights, setFlights] = useState<Flight[]>(mockFlights);
   const [routes, setRoutes] = useState<Route[]>(mockRoutes);
   
-  // State for views
   const [flightsInAir, setFlightsInAir] = useState<FlightInAir[]>(mockFlightsInAir);
   const [flightsOnGround, setFlightsOnGround] = useState<FlightOnGround[]>(mockFlightsOnGround);
   const [peopleInAir, setPeopleInAir] = useState<PersonInAir[]>(mockPeopleInAir);
@@ -114,7 +104,6 @@ export const AirlineProvider: React.FC<AirlineProviderProps> = ({ children }) =>
   const [routeSummaries, setRouteSummaries] = useState<RouteSummary[]>(mockRouteSummaries);
   const [alternativeAirports, setAlternativeAirports] = useState<AlternativeAirport[]>(mockAlternativeAirports);
   
-  // CRUD operations for Airlines
   const addAirline = (airline: Airline) => {
     setAirlines([...airlines, airline]);
   };
@@ -129,7 +118,6 @@ export const AirlineProvider: React.FC<AirlineProviderProps> = ({ children }) =>
     setAirlines(airlines.filter(airline => airline.airline_id !== airlineId));
   };
   
-  // CRUD operations for Airplanes
   const addAirplane = (airplane: Airplane) => {
     setAirplanes([...airplanes, airplane]);
   };
@@ -148,7 +136,6 @@ export const AirlineProvider: React.FC<AirlineProviderProps> = ({ children }) =>
     ));
   };
   
-  // CRUD operations for Airports
   const addAirport = (airport: Airport) => {
     setAirports([...airports, airport]);
   };
@@ -163,7 +150,6 @@ export const AirlineProvider: React.FC<AirlineProviderProps> = ({ children }) =>
     setAirports(airports.filter(airport => airport.airport_id !== airportId));
   };
   
-  // CRUD operations for People
   const addPerson = (person: Person) => {
     setPeople([...people, person]);
   };
@@ -178,7 +164,6 @@ export const AirlineProvider: React.FC<AirlineProviderProps> = ({ children }) =>
     setPeople(people.filter(person => person.person_id !== personId));
   };
   
-  // CRUD operations for Flights
   const addFlight = (flight: Flight) => {
     setFlights([...flights, flight]);
   };
@@ -193,7 +178,6 @@ export const AirlineProvider: React.FC<AirlineProviderProps> = ({ children }) =>
     setFlights(flights.filter(flight => flight.flight_id !== flightId));
   };
   
-  // CRUD operations for Routes
   const addRoute = (route: Route) => {
     setRoutes([...routes, route]);
   };
@@ -208,7 +192,6 @@ export const AirlineProvider: React.FC<AirlineProviderProps> = ({ children }) =>
     setRoutes(routes.filter(route => route.route_id !== routeId));
   };
   
-  // Business operations
   const grantPilotLicense = (pilotId: string, license: string) => {
     setPeople(people.map(person => {
       if (person.person_id === pilotId && person.type === 'Pilot') {
@@ -236,67 +219,53 @@ export const AirlineProvider: React.FC<AirlineProviderProps> = ({ children }) =>
   };
   
   const assignPilot = (flightId: string, pilotId: string) => {
-    // Find the pilot
     const pilot = people.find(p => p.person_id === pilotId && p.type === 'Pilot');
     if (!pilot) return;
     
-    // Find the flight
     const flight = flights.find(f => f.flight_id === flightId);
     if (!flight) return;
     
-    // Update pilot location
     updatePerson({
       ...pilot,
       current_location: flight.airplane_tail_number
     });
     
-    // Simple update - in a real app, would need to update related view data too
     refreshViewData();
   };
   
   const boardPassenger = (flightId: string, passengerId: string) => {
-    // Find the passenger
     const passenger = people.find(p => p.person_id === passengerId && p.type === 'Passenger');
     if (!passenger) return;
     
-    // Find the flight
     const flight = flights.find(f => f.flight_id === flightId);
     if (!flight) return;
     
-    // Update passenger location
     updatePerson({
       ...passenger,
       current_location: flight.airplane_tail_number
     });
     
-    // Simple update - in a real app, would need to update related view data too
     refreshViewData();
   };
   
   const disembarkPassenger = (flightId: string, passengerId: string) => {
-    // Find the passenger
     const passenger = people.find(p => p.person_id === passengerId && p.type === 'Passenger');
     if (!passenger) return;
     
-    // Find the flight
     const flight = flights.find(f => f.flight_id === flightId);
     if (!flight) return;
     
-    // Find the route
     const route = routes.find(r => r.route_id === flight.route_id);
     if (!route) return;
     
-    // Determine the airport based on flight progress
     const leg = route.legs.find(l => l.leg_order === flight.progress_state);
     if (!leg) return;
     
-    // Update passenger location to the arrival airport
     updatePerson({
       ...passenger,
       current_location: leg.arrival_airport_id
     });
     
-    // Simple update - in a real app, would need to update related view data too
     refreshViewData();
   };
   
@@ -304,14 +273,12 @@ export const AirlineProvider: React.FC<AirlineProviderProps> = ({ children }) =>
     const flight = flights.find(f => f.flight_id === flightId);
     if (!flight) return;
     
-    // Update flight status
     updateFlight({
       ...flight,
       status: 'In Flight',
-      next_activity_time: new Date(Date.now() + 3600000).toISOString() // +1 hour for demo
+      next_activity_time: new Date(Date.now() + 3600000).toISOString()
     });
     
-    // Update view data
     refreshViewData();
   };
   
@@ -319,44 +286,26 @@ export const AirlineProvider: React.FC<AirlineProviderProps> = ({ children }) =>
     const flight = flights.find(f => f.flight_id === flightId);
     if (!flight) return;
     
-    // Find the route
     const route = routes.find(r => r.route_id === flight.route_id);
     if (!route) return;
     
-    // Check if this is the final leg
     const isLastLeg = route.legs.length === flight.progress_state;
     
-    // Update flight status
     updateFlight({
       ...flight,
       status: isLastLeg ? 'Completed' : 'Landed',
       progress_state: isLastLeg ? flight.progress_state : flight.progress_state + 1,
-      next_activity_time: new Date(Date.now() + 1800000).toISOString() // +30 minutes for demo
+      next_activity_time: new Date(Date.now() + 1800000).toISOString()
     });
     
-    // Update view data
-    refreshViewData();
-  };
-  
-  const recycleCrew = (flightId: string) => {
-    const flight = flights.find(f => f.flight_id === flightId);
-    if (!flight) return;
-    
-    // Find the route
-    const route = routes.find(r => r.route_id === flight.route_id);
-    if (!route) return;
-    
-    // Determine the airport based on flight progress
     const leg = route.legs.find(l => l.leg_order === flight.progress_state);
     if (!leg) return;
     
-    // Update all pilots on this flight to be at the arrival airport
     const updatedPeople = people.map(person => {
-      if (person.type === 'Pilot' && person.current_location === flight.airplane_tail_number) {
+      if (person.current_location === flight.airplane_tail_number) {
         return {
           ...person,
           current_location: leg.arrival_airport_id,
-          // Increment experience for pilots in a real app
         };
       }
       return person;
@@ -364,7 +313,31 @@ export const AirlineProvider: React.FC<AirlineProviderProps> = ({ children }) =>
     
     setPeople(updatedPeople);
     
-    // Update view data
+    refreshViewData();
+  };
+  
+  const recycleCrew = (flightId: string) => {
+    const flight = flights.find(f => f.flight_id === flightId);
+    if (!flight) return;
+    
+    const route = routes.find(r => r.route_id === flight.route_id);
+    if (!route) return;
+    
+    const leg = route.legs.find(l => l.leg_order === flight.progress_state);
+    if (!leg) return;
+    
+    const updatedPeople = people.map(person => {
+      if (person.type === 'Pilot' && person.current_location === flight.airplane_tail_number) {
+        return {
+          ...person,
+          current_location: leg.arrival_airport_id,
+        };
+      }
+      return person;
+    });
+    
+    setPeople(updatedPeople);
+    
     refreshViewData();
   };
   
@@ -372,21 +345,15 @@ export const AirlineProvider: React.FC<AirlineProviderProps> = ({ children }) =>
     const flight = flights.find(f => f.flight_id === flightId);
     if (!flight) return;
     
-    // Update flight status
     updateFlight({
       ...flight,
       status: 'Completed',
     });
     
-    // In a real app, we might archive the flight instead of deleting it
-    // For now, we'll leave it in the system with 'Completed' status
-    
-    // Update view data
     refreshViewData();
   };
   
   const simulationCycle = () => {
-    // Find the flight with the earliest next_activity_time
     const sortedFlights = [...flights].sort((a, b) => {
       const dateA = new Date(a.next_activity_time).getTime();
       const dateB = new Date(b.next_activity_time).getTime();
@@ -402,37 +369,72 @@ export const AirlineProvider: React.FC<AirlineProviderProps> = ({ children }) =>
       return;
     }
     
-    // Determine the next action based on flight status
     if (nextFlight.status === 'Boarding' || nextFlight.status === 'Scheduled') {
       flightTakeoff(nextFlight.flight_id);
     } else if (nextFlight.status === 'In Flight') {
       flightLanding(nextFlight.flight_id);
     } else if (nextFlight.status === 'Landed') {
-      // If the flight has more legs, prepare for next takeoff
       const route = routes.find(r => r.route_id === nextFlight.route_id);
       if (route && nextFlight.progress_state < route.legs.length) {
         updateFlight({
           ...nextFlight,
           status: 'Boarding',
-          next_activity_time: new Date(Date.now() + 1800000).toISOString() // +30 minutes for demo
+          next_activity_time: new Date(Date.now() + 1800000).toISOString()
         });
       } else {
-        // This was the last leg, retire the flight
         retireFlight(nextFlight.flight_id);
       }
     }
     
-    // Update view data
     refreshViewData();
   };
   
-  // Helper function to refresh view data after operations
   const refreshViewData = () => {
-    // In a real application, these would be computed from the source data
-    // or fetched from the backend. For now, we'll use our mock data.
-    // In a production app, we would implement this properly.
+    const inAirFlights = flights.filter(f => f.status === 'In Flight');
+    const peopleInAirData = people
+      .filter(person => {
+        const flight = inAirFlights.find(f => f.airplane_tail_number === person.current_location);
+        return flight !== undefined;
+      })
+      .map(person => {
+        const flight = inAirFlights.find(f => f.airplane_tail_number === person.current_location);
+        const route = routes.find(r => r.route_id === flight?.route_id);
+        const leg = route?.legs.find(l => l.leg_order === flight?.progress_state);
+        
+        return {
+          person_id: person.person_id,
+          first_name: person.first_name,
+          last_name: person.last_name || '',
+          type: person.type,
+          flight_id: flight?.flight_id || '',
+          departure_airport_id: leg?.departure_airport_id || '',
+          arrival_airport_id: leg?.arrival_airport_id || '',
+        };
+      }) as PersonInAir[];
     
-    // Simple refresh example for flightsInAir:
+    setPeopleInAir(peopleInAirData);
+    
+    const peopleOnGroundData = people
+      .filter(person => {
+        return airports.some(airport => airport.airport_id === person.current_location);
+      })
+      .map(person => {
+        const airport = airports.find(a => a.airport_id === person.current_location);
+        
+        return {
+          person_id: person.person_id,
+          first_name: person.first_name,
+          last_name: person.last_name || '',
+          type: person.type,
+          airport_id: person.current_location,
+          city: airport?.city || '',
+          state: airport?.state || '',
+          country: airport?.country || '',
+        };
+      }) as PersonOnGround[];
+    
+    setPeopleOnGround(peopleOnGroundData);
+    
     const inAir = flights.filter(f => f.status === 'In Flight').map(f => {
       const route = routes.find(r => r.route_id === f.route_id);
       const leg = route?.legs.find(l => l.leg_order === f.progress_state);
@@ -451,12 +453,27 @@ export const AirlineProvider: React.FC<AirlineProviderProps> = ({ children }) =>
     
     setFlightsInAir(inAir);
     
-    // Similarly, we would refresh other view data as needed
-    // This is simplified for the demo
+    const onGround = flights.filter(f => f.status === 'Scheduled' || f.status === 'Boarding' || f.status === 'Landed').map(f => {
+      const route = routes.find(r => r.route_id === f.route_id);
+      const leg = route?.legs.find(l => l.leg_order === f.progress_state);
+      const airportId = f.status === 'Landed' ? 
+        leg?.arrival_airport_id : 
+        (leg?.departure_airport_id || '');
+      
+      return {
+        flight_id: f.flight_id,
+        route_id: f.route_id,
+        airport_id: airportId,
+        next_activity_time: f.next_activity_time,
+        airplane_tail_number: f.airplane_tail_number,
+        airline_id: f.airline_id
+      };
+    });
+    
+    setFlightsOnGround(onGround);
   };
   
   const value = {
-    // Entities
     airlines,
     airplanes,
     airports,
@@ -464,7 +481,6 @@ export const AirlineProvider: React.FC<AirlineProviderProps> = ({ children }) =>
     flights,
     routes,
     
-    // Views
     flightsInAir,
     flightsOnGround,
     peopleInAir,
@@ -472,7 +488,6 @@ export const AirlineProvider: React.FC<AirlineProviderProps> = ({ children }) =>
     routeSummaries,
     alternativeAirports,
     
-    // CRUD operations
     addAirline,
     updateAirline,
     deleteAirline,
@@ -497,7 +512,6 @@ export const AirlineProvider: React.FC<AirlineProviderProps> = ({ children }) =>
     updateRoute,
     deleteRoute,
     
-    // Business operations
     grantPilotLicense,
     revokePilotLicense,
     
@@ -521,7 +535,6 @@ export const AirlineProvider: React.FC<AirlineProviderProps> = ({ children }) =>
   );
 };
 
-// Custom hook to use the context
 export const useAirline = () => {
   const context = useContext(AirlineContext);
   if (context === undefined) {

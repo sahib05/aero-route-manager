@@ -1,20 +1,253 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useAirline } from '../contexts/AirlineContext';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, Plane, MapPin } from 'lucide-react';
+import { Users, Plane, MapPin, UserPlus } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { useForm } from "react-hook-form";
+import { toast } from "@/hooks/use-toast";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const People: React.FC = () => {
-  const { people, peopleInAir, peopleOnGround } = useAirline();
+  const { people, peopleInAir, peopleOnGround, addPerson } = useAirline();
+  const [open, setOpen] = useState(false);
   
   const pilots = people.filter(person => person.type === 'Pilot');
   const passengers = people.filter(person => person.type === 'Passenger');
+  
+  // Form setup
+  const form = useForm({
+    defaultValues: {
+      person_id: '',
+      first_name: '',
+      last_name: '',
+      type: 'Passenger',
+      current_location: '', // Airport ID
+      // Pilot-specific fields
+      tax_id: '',
+      experience: 0,
+      // Passenger-specific fields
+      funds: 0,
+      frequent_flyer_miles: 0,
+    },
+  });
+
+  const onSubmit = (data) => {
+    try {
+      // Create base person object
+      const personData = {
+        person_id: data.person_id,
+        first_name: data.first_name,
+        last_name: data.last_name || '',
+        current_location: data.current_location,
+        type: data.type as 'Pilot' | 'Passenger',
+      };
+
+      // Add type-specific properties
+      if (data.type === 'Pilot') {
+        Object.assign(personData, {
+          tax_id: data.tax_id,
+          experience: parseInt(data.experience) || 0,
+          licenses: [], // Start with empty licenses
+        });
+      } else {
+        Object.assign(personData, {
+          funds: parseInt(data.funds) || 0,
+          frequent_flyer_miles: parseInt(data.frequent_flyer_miles) || 0,
+        });
+      }
+
+      addPerson(personData);
+      form.reset();
+      setOpen(false);
+      toast({
+        title: "Person added",
+        description: `${data.first_name} ${data.last_name} has been added as a ${data.type}.`,
+      });
+    } catch (error) {
+      toast({
+        title: "Error adding person",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const personType = form.watch("type");
   
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <h1 className="text-2xl font-bold">People Management</h1>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger asChild>
+            <Button className="flex items-center gap-2">
+              <UserPlus className="h-4 w-4" />
+              Add Person
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-[425px]">
+            <DialogHeader>
+              <DialogTitle>Add New Person</DialogTitle>
+            </DialogHeader>
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <FormField
+                  control={form.control}
+                  name="person_id"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Person ID</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Enter a unique ID" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="first_name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>First Name</FormLabel>
+                        <FormControl>
+                          <Input placeholder="First name" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="last_name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Last Name</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Last name" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                
+                <FormField
+                  control={form.control}
+                  name="type"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Type</FormLabel>
+                      <Select 
+                        onValueChange={field.onChange} 
+                        defaultValue={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select type" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="Passenger">Passenger</SelectItem>
+                          <SelectItem value="Pilot">Pilot</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={form.control}
+                  name="current_location"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Current Location (Airport ID)</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Airport ID" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                {personType === 'Pilot' && (
+                  <>
+                    <FormField
+                      control={form.control}
+                      name="tax_id"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Tax ID (xxx-xx-xxxx)</FormLabel>
+                          <FormControl>
+                            <Input placeholder="xxx-xx-xxxx" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="experience"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Experience (flight legs)</FormLabel>
+                          <FormControl>
+                            <Input type="number" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </>
+                )}
+                
+                {personType === 'Passenger' && (
+                  <>
+                    <FormField
+                      control={form.control}
+                      name="funds"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Available Funds</FormLabel>
+                          <FormControl>
+                            <Input type="number" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="frequent_flyer_miles"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Frequent Flyer Miles</FormLabel>
+                          <FormControl>
+                            <Input type="number" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </>
+                )}
+                
+                <Button type="submit" className="w-full">Add Person</Button>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
       </div>
       
       {/* Stats Cards */}
