@@ -11,6 +11,7 @@ import Airlines from "./pages/Airlines";
 import Airplanes from "./pages/Airplanes";
 import Airports from "./pages/Airports";
 import People from "./pages/People";
+import Flights from "./pages/Flights";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -60,6 +61,14 @@ const App = () => (
               element={
                 <Layout>
                   <People />
+                </Layout>
+              }
+            />
+            <Route
+              path="/flights"
+              element={
+                <Layout>
+                  <Flights />
                 </Layout>
               }
             />

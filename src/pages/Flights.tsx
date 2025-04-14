@@ -1,0 +1,391 @@
+
+import React, { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { 
+  Table, 
+  TableBody, 
+  TableCaption, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from '@/components/ui/table';
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { 
+  Plane, 
+  PlaneTakeoff, 
+  PlaneLanding, 
+  Calendar, 
+  Clock, 
+  MapPin 
+} from 'lucide-react';
+import { format } from 'date-fns';
+
+// Define types for your flight data
+interface Flight {
+  flight_id: string;
+  flight_number: string;
+  airline_id: string;
+  airline_name?: string;
+  departure_time: string;
+  next_time?: string;
+  status: string;
+  route_id?: string;
+  airplane_tail_number?: string;
+}
+
+interface FlightInAir {
+  flight_id: string;
+  flight_number: string;
+  airline_id: string;
+  airline_name: string;
+  origin_airport: string;
+  origin_city: string;
+  destination_airport: string;
+  destination_city: string;
+  expected_landing_time: string;
+}
+
+interface FlightOnGround {
+  flight_id: string;
+  flight_number: string;
+  airline_id: string;
+  airline_name: string;
+  current_airport: string;
+  current_city: string;
+  next_destination?: string;
+  next_destination_city?: string;
+  departure_time?: string;
+  expected_takeoff_time?: string;
+}
+
+const Flights: React.FC = () => {
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
+
+  // Fetch all flights
+  const { data: flights, isLoading: flightsLoading, error: flightsError } = useQuery({
+    queryKey: ['flights'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('flights')
+        .select('*')
+        .order('departure_time', { ascending: false });
+      
+      if (error) throw error;
+      return data as Flight[];
+    },
+  });
+
+  // Fetch flights in air
+  const { data: flightsInAir, isLoading: inAirLoading, error: inAirError } = useQuery({
+    queryKey: ['flightsInAir'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('flights_in_air')
+        .select('*');
+      
+      if (error) throw error;
+      return data as FlightInAir[];
+    },
+  });
+
+  // Fetch flights on ground
+  const { data: flightsOnGround, isLoading: onGroundLoading, error: onGroundError } = useQuery({
+    queryKey: ['flightsOnGround'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('flights_on_ground')
+        .select('*');
+      
+      if (error) throw error;
+      return data as FlightOnGround[];
+    },
+  });
+
+  // Calculate pagination
+  const totalPages = flights ? Math.ceil(flights.length / itemsPerPage) : 0;
+  const paginatedFlights = flights?.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
+
+  // Format date function
+  const formatDate = (dateString: string | null | undefined) => {
+    if (!dateString) return 'N/A';
+    try {
+      return format(new Date(dateString), 'MMM d, yyyy h:mm a');
+    } catch (e) {
+      return 'Invalid date';
+    }
+  };
+
+  // Get status badge class
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'SCHEDULED':
+        return "bg-blue-100 text-blue-800 px-2 py-1 rounded-full";
+      case 'BOARDING':
+        return "bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full";
+      case 'IN_FLIGHT':
+        return "bg-green-100 text-green-800 px-2 py-1 rounded-full";
+      case 'LANDED':
+        return "bg-purple-100 text-purple-800 px-2 py-1 rounded-full";
+      case 'COMPLETED':
+        return "bg-gray-100 text-gray-800 px-2 py-1 rounded-full";
+      default:
+        return "bg-gray-100 text-gray-800 px-2 py-1 rounded-full";
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <h1 className="text-2xl font-bold">Flights</h1>
+      </div>
+
+      <Tabs defaultValue="all" className="w-full">
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="all">All Flights</TabsTrigger>
+          <TabsTrigger value="in-air">
+            <PlaneTakeoff className="h-4 w-4 mr-2" />
+            In Air ({flightsInAir?.length || 0})
+          </TabsTrigger>
+          <TabsTrigger value="on-ground">
+            <PlaneLanding className="h-4 w-4 mr-2" />
+            On Ground ({flightsOnGround?.length || 0})
+          </TabsTrigger>
+        </TabsList>
+
+        {/* All Flights Tab */}
+        <TabsContent value="all">
+          {flightsLoading ? (
+            <div className="text-center py-10">Loading flights...</div>
+          ) : flightsError ? (
+            <div className="text-center py-10 text-red-500">
+              Error loading flights. Please try again.
+            </div>
+          ) : (
+            <>
+              <Table>
+                <TableCaption>A list of all flights.</TableCaption>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Flight</TableHead>
+                    <TableHead>Airline</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Departure Time</TableHead>
+                    <TableHead>Next Activity</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {paginatedFlights?.length ? (
+                    paginatedFlights.map((flight) => (
+                      <TableRow key={flight.flight_id}>
+                        <TableCell className="font-medium">
+                          <div className="flex items-center space-x-2">
+                            <Plane className="h-4 w-4 text-airline-blue" />
+                            <span>{flight.flight_number}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell>{flight.airline_id}</TableCell>
+                        <TableCell>
+                          <span className={getStatusBadge(flight.status)}>
+                            {flight.status.replace('_', ' ')}
+                          </span>
+                        </TableCell>
+                        <TableCell>{formatDate(flight.departure_time)}</TableCell>
+                        <TableCell>{formatDate(flight.next_time)}</TableCell>
+                      </TableRow>
+                    ))
+                  ) : (
+                    <TableRow>
+                      <TableCell colSpan={5} className="text-center">
+                        No flights found
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+
+              {totalPages > 1 && (
+                <Pagination className="mt-4">
+                  <PaginationContent>
+                    <PaginationItem>
+                      <PaginationPrevious 
+                        href="#"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          if (currentPage > 1) setCurrentPage(currentPage - 1);
+                        }}
+                        className={currentPage === 1 ? "pointer-events-none opacity-50" : ""}
+                      />
+                    </PaginationItem>
+
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                      <PaginationItem key={page}>
+                        <PaginationLink
+                          href="#"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setCurrentPage(page);
+                          }}
+                          isActive={page === currentPage}
+                        >
+                          {page}
+                        </PaginationLink>
+                      </PaginationItem>
+                    ))}
+
+                    <PaginationItem>
+                      <PaginationNext
+                        href="#"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          if (currentPage < totalPages) setCurrentPage(currentPage + 1);
+                        }}
+                        className={currentPage === totalPages ? "pointer-events-none opacity-50" : ""}
+                      />
+                    </PaginationItem>
+                  </PaginationContent>
+                </Pagination>
+              )}
+            </>
+          )}
+        </TabsContent>
+
+        {/* In Air Tab */}
+        <TabsContent value="in-air">
+          {inAirLoading ? (
+            <div className="text-center py-10">Loading flights in air...</div>
+          ) : inAirError ? (
+            <div className="text-center py-10 text-red-500">
+              Error loading flights in air. Please try again.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {flightsInAir?.length ? (
+                flightsInAir.map((flight) => (
+                  <div key={flight.flight_id} className="border border-gray-200 rounded-lg p-4 flex flex-col">
+                    <div className="flex justify-between items-start mb-3">
+                      <div className="flex items-center space-x-2">
+                        <PlaneTakeoff className="h-5 w-5 text-airline-blue animate-pulse" />
+                        <span className="font-semibold">{flight.flight_number}</span>
+                      </div>
+                      <div className="text-sm text-gray-500">{flight.airline_name}</div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4 mb-3">
+                      <div className="flex flex-col">
+                        <span className="text-xs text-gray-500">From</span>
+                        <div className="flex items-center">
+                          <MapPin className="h-3 w-3 text-gray-400 mr-1" />
+                          <span className="font-medium">{flight.origin_airport}</span>
+                        </div>
+                        <span className="text-xs text-gray-500">{flight.origin_city}</span>
+                      </div>
+                      <div className="flex flex-col">
+                        <span className="text-xs text-gray-500">To</span>
+                        <div className="flex items-center">
+                          <MapPin className="h-3 w-3 text-gray-400 mr-1" />
+                          <span className="font-medium">{flight.destination_airport}</span>
+                        </div>
+                        <span className="text-xs text-gray-500">{flight.destination_city}</span>
+                      </div>
+                    </div>
+
+                    <div className="mt-auto pt-2 border-t border-gray-100">
+                      <div className="flex items-center text-sm">
+                        <Clock className="h-3 w-3 text-gray-400 mr-1" />
+                        <span>Expected Landing: {formatDate(flight.expected_landing_time)}</span>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="col-span-2 text-center py-10">
+                  No flights currently in the air
+                </div>
+              )}
+            </div>
+          )}
+        </TabsContent>
+
+        {/* On Ground Tab */}
+        <TabsContent value="on-ground">
+          {onGroundLoading ? (
+            <div className="text-center py-10">Loading flights on ground...</div>
+          ) : onGroundError ? (
+            <div className="text-center py-10 text-red-500">
+              Error loading flights on ground. Please try again.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {flightsOnGround?.length ? (
+                flightsOnGround.map((flight) => (
+                  <div key={flight.flight_id} className="border border-gray-200 rounded-lg p-4 flex flex-col">
+                    <div className="flex justify-between items-start mb-3">
+                      <div className="flex items-center space-x-2">
+                        <PlaneLanding className="h-5 w-5 text-airline-blue" />
+                        <span className="font-semibold">{flight.flight_number}</span>
+                      </div>
+                      <div className="text-sm text-gray-500">{flight.airline_name}</div>
+                    </div>
+
+                    <div className="mb-3">
+                      <div className="flex flex-col">
+                        <span className="text-xs text-gray-500">Current Location</span>
+                        <div className="flex items-center">
+                          <MapPin className="h-3 w-3 text-gray-400 mr-1" />
+                          <span className="font-medium">{flight.current_airport}</span>
+                        </div>
+                        <span className="text-xs text-gray-500">{flight.current_city}</span>
+                      </div>
+                    </div>
+
+                    {flight.next_destination && (
+                      <div className="mb-3">
+                        <div className="flex flex-col">
+                          <span className="text-xs text-gray-500">Next Destination</span>
+                          <div className="flex items-center">
+                            <MapPin className="h-3 w-3 text-gray-400 mr-1" />
+                            <span className="font-medium">{flight.next_destination}</span>
+                          </div>
+                          <span className="text-xs text-gray-500">{flight.next_destination_city}</span>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="mt-auto pt-2 border-t border-gray-100">
+                      {flight.expected_takeoff_time && (
+                        <div className="flex items-center text-sm">
+                          <Calendar className="h-3 w-3 text-gray-400 mr-1" />
+                          <span>Expected Takeoff: {formatDate(flight.expected_takeoff_time)}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="col-span-2 text-center py-10">
+                  No flights currently on the ground
+                </div>
+              )}
+            </div>
+          )}
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+};
+
+export default Flights;
