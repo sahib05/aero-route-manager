@@ -30,9 +30,33 @@ import {
   Clock, 
   MapPin,
   Users,
-  CheckCircle
+  CheckCircle,
+  PlusCircle
 } from 'lucide-react';
 import { format } from 'date-fns';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import * as z from "zod";
 
 // Define types for your flight data
 interface Flight {
@@ -89,11 +113,39 @@ interface PersonOnGround {
   city?: string;
 }
 
+interface Airline {
+  airline_id: string;
+  name: string;
+}
+
+interface Route {
+  route_id: string;
+  route_name: string;
+}
+
+interface Airplane {
+  tail_number: string;
+  airline_id: string;
+}
+
+// Form schema for adding a new flight
+const addFlightSchema = z.object({
+  flight_number: z.string().min(2, "Flight number must be at least 2 characters"),
+  airline_id: z.string().min(1, "Please select an airline"),
+  airplane_tail_number: z.string().min(1, "Please select an airplane"),
+  route_id: z.string().min(1, "Please select a route"),
+  departure_time: z.string().min(1, "Please select a departure time"),
+  fare: z.string().min(1, "Please enter a fare").transform(value => Number(value)),
+});
+
+type AddFlightFormValues = z.infer<typeof addFlightSchema>;
+
 const Flights: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [openAddDialog, setOpenAddDialog] = useState(false);
 
   // Fetch all flights
   const { data: flights, isLoading: flightsLoading, error: flightsError } = useQuery({
@@ -106,6 +158,45 @@ const Flights: React.FC = () => {
       
       if (error) throw error;
       return data as Flight[];
+    },
+  });
+
+  // Fetch all airlines
+  const { data: airlines, isLoading: airlinesLoading } = useQuery({
+    queryKey: ['airlines'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('airlines')
+        .select('*');
+      
+      if (error) throw error;
+      return data as Airline[];
+    },
+  });
+
+  // Fetch all routes
+  const { data: routes, isLoading: routesLoading } = useQuery({
+    queryKey: ['routes'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('flight_routes')
+        .select('*');
+      
+      if (error) throw error;
+      return data as Route[];
+    },
+  });
+
+  // Fetch all airplanes
+  const { data: airplanes, isLoading: airplanesLoading } = useQuery({
+    queryKey: ['airplanes'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('airplanes')
+        .select('*');
+      
+      if (error) throw error;
+      return data as Airplane[];
     },
   });
 
@@ -161,6 +252,47 @@ const Flights: React.FC = () => {
     },
   });
 
+  // Add Flight mutation
+  const addFlightMutation = useMutation({
+    mutationFn: async (flightData: AddFlightFormValues) => {
+      const { error } = await supabase
+        .from('flights')
+        .insert({
+          flight_number: flightData.flight_number,
+          airline_id: flightData.airline_id,
+          airplane_airline_id: flightData.airline_id,
+          airplane_tail_number: flightData.airplane_tail_number,
+          route_id: flightData.route_id,
+          departure_time: flightData.departure_time,
+          fare: flightData.fare,
+          status: 'on_ground',
+          progress_state: 0
+        });
+        
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      // Invalidate and refetch all relevant queries
+      queryClient.invalidateQueries({ queryKey: ['flights'] });
+      queryClient.invalidateQueries({ queryKey: ['flightsOnGround'] });
+      
+      toast({
+        title: "Flight added successfully",
+        description: "The new flight has been created.",
+        variant: "default",
+      });
+
+      setOpenAddDialog(false);
+    },
+    onError: (error) => {
+      toast({
+        title: "Error adding flight",
+        description: error.message || "Something went wrong. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
   // Land flight mutation
   const landFlightMutation = useMutation({
     mutationFn: async (flightId: string) => {
@@ -173,16 +305,13 @@ const Flights: React.FC = () => {
         
       if (flightError) throw flightError;
       
-      // Update the flight status to 'LANDED'
+      // Update the flight status to 'on_ground'
       const { error: updateError } = await supabase
         .from('flights')
-        .update({ status: 'LANDED' })
+        .update({ status: 'on_ground' })
         .eq('flight_id', flightId);
         
       if (updateError) throw updateError;
-      
-      // Update people locations if needed
-      // This would be handled by a database trigger in a production app
       
       return flightData;
     },
@@ -209,6 +338,24 @@ const Flights: React.FC = () => {
     },
   });
 
+  // Setup form for adding a new flight
+  const form = useForm<AddFlightFormValues>({
+    resolver: zodResolver(addFlightSchema),
+    defaultValues: {
+      flight_number: "",
+      airline_id: "",
+      airplane_tail_number: "",
+      route_id: "",
+      departure_time: "",
+      fare: "",
+    },
+  });
+
+  // Handle add flight form submission
+  const onSubmit = (values: AddFlightFormValues) => {
+    addFlightMutation.mutate(values);
+  };
+
   // Calculate pagination
   const totalPages = flights ? Math.ceil(flights.length / itemsPerPage) : 0;
   const paginatedFlights = flights?.slice(
@@ -230,6 +377,7 @@ const Flights: React.FC = () => {
   const getStatusBadge = (status: string) => {
     switch (status.toUpperCase()) {
       case 'SCHEDULED':
+      case 'ON_GROUND':
         return "bg-blue-100 text-blue-800 px-2 py-1 rounded-full";
       case 'BOARDING':
         return "bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full";
@@ -253,6 +401,142 @@ const Flights: React.FC = () => {
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <h1 className="text-2xl font-bold">Flights Management</h1>
+        <Dialog open={openAddDialog} onOpenChange={setOpenAddDialog}>
+          <DialogTrigger asChild>
+            <Button>
+              <PlusCircle className="h-4 w-4 mr-2" />
+              Add Flight
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-[500px]">
+            <DialogHeader>
+              <DialogTitle>Add New Flight</DialogTitle>
+              <DialogDescription>
+                Fill in the details to create a new flight. All fields are required.
+              </DialogDescription>
+            </DialogHeader>
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <FormField
+                  control={form.control}
+                  name="flight_number"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Flight Number</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g., AA123" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="airline_id"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Airline</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select an airline" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {airlines?.map((airline) => (
+                            <SelectItem key={airline.airline_id} value={airline.airline_id}>
+                              {airline.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="airplane_tail_number"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Airplane</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select an airplane" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {airplanes?.map((airplane) => (
+                            <SelectItem key={airplane.tail_number} value={airplane.tail_number}>
+                              {airplane.tail_number}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="route_id"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Route</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select a route" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {routes?.map((route) => (
+                            <SelectItem key={route.route_id} value={route.route_id}>
+                              {route.route_name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="departure_time"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Departure Time</FormLabel>
+                      <FormControl>
+                        <Input type="datetime-local" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="fare"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Fare</FormLabel>
+                      <FormControl>
+                        <Input type="number" placeholder="e.g., 299.99" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <DialogFooter>
+                  <Button type="submit" disabled={addFlightMutation.isPending}>
+                    {addFlightMutation.isPending ? "Creating..." : "Create Flight"}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
       </div>
 
       <Tabs defaultValue="all" className="w-full">
@@ -611,3 +895,4 @@ const Flights: React.FC = () => {
 };
 
 export default Flights;
+
