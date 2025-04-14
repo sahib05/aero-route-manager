@@ -132,7 +132,7 @@ const addFlightSchema = z.object({
   airplane_tail_number: z.string().min(1, "Please select an airplane"),
   route_id: z.string().min(1, "Please select a route"),
   departure_time: z.string().min(1, "Please select a departure time"),
-  fare: z.string().min(1, "Please enter a fare").transform(value => Number(value)),
+  fare: z.string().min(1, "Please enter a fare").transform(val => Number(val)),
 });
 
 type AddFlightFormValues = z.infer<typeof addFlightSchema>;
