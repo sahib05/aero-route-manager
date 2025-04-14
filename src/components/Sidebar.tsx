@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Plane, Building2, MapPin, Users, Calendar, BarChart3, Settings } from 'lucide-react';
+import { Plane, Building2, MapPin, Users, Calendar, BarChart3 } from 'lucide-react';
 
 const Sidebar: React.FC = () => {
   const location = useLocation();
@@ -13,7 +13,6 @@ const Sidebar: React.FC = () => {
     { name: 'Airports', path: '/airports', icon: <MapPin className="w-5 h-5" /> },
     { name: 'People', path: '/people', icon: <Users className="w-5 h-5" /> },
     { name: 'Flights', path: '/flights', icon: <Calendar className="w-5 h-5" /> },
-    { name: 'Settings', path: '/settings', icon: <Settings className="w-5 h-5" /> },
   ];
   
   return (
