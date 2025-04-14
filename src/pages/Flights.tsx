@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -58,7 +57,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 
-// Define types for your flight data
 interface Flight {
   flight_id: string;
   flight_number: string;
@@ -128,7 +126,6 @@ interface Airplane {
   airline_id: string;
 }
 
-// Form schema for adding a new flight
 const addFlightSchema = z.object({
   flight_number: z.string().min(2, "Flight number must be at least 2 characters"),
   airline_id: z.string().min(1, "Please select an airline"),
@@ -147,7 +144,6 @@ const Flights: React.FC = () => {
   const queryClient = useQueryClient();
   const [openAddDialog, setOpenAddDialog] = useState(false);
 
-  // Fetch all flights
   const { data: flights, isLoading: flightsLoading, error: flightsError } = useQuery({
     queryKey: ['flights'],
     queryFn: async () => {
@@ -161,7 +157,6 @@ const Flights: React.FC = () => {
     },
   });
 
-  // Fetch all airlines
   const { data: airlines, isLoading: airlinesLoading } = useQuery({
     queryKey: ['airlines'],
     queryFn: async () => {
@@ -174,7 +169,6 @@ const Flights: React.FC = () => {
     },
   });
 
-  // Fetch all routes
   const { data: routes, isLoading: routesLoading } = useQuery({
     queryKey: ['routes'],
     queryFn: async () => {
@@ -187,7 +181,6 @@ const Flights: React.FC = () => {
     },
   });
 
-  // Fetch all airplanes
   const { data: airplanes, isLoading: airplanesLoading } = useQuery({
     queryKey: ['airplanes'],
     queryFn: async () => {
@@ -200,7 +193,6 @@ const Flights: React.FC = () => {
     },
   });
 
-  // Fetch flights in air
   const { data: flightsInAir, isLoading: inAirLoading, error: inAirError } = useQuery({
     queryKey: ['flightsInAir'],
     queryFn: async () => {
@@ -213,7 +205,6 @@ const Flights: React.FC = () => {
     },
   });
 
-  // Fetch flights on ground
   const { data: flightsOnGround, isLoading: onGroundLoading, error: onGroundError } = useQuery({
     queryKey: ['flightsOnGround'],
     queryFn: async () => {
@@ -226,7 +217,6 @@ const Flights: React.FC = () => {
     },
   });
 
-  // Fetch people in air
   const { data: peopleInAir, isLoading: peopleInAirLoading } = useQuery({
     queryKey: ['peopleInAir'],
     queryFn: async () => {
@@ -239,7 +229,6 @@ const Flights: React.FC = () => {
     },
   });
 
-  // Fetch people on ground
   const { data: peopleOnGround, isLoading: peopleOnGroundLoading } = useQuery({
     queryKey: ['peopleOnGround'],
     queryFn: async () => {
@@ -252,7 +241,6 @@ const Flights: React.FC = () => {
     },
   });
 
-  // Add Flight mutation
   const addFlightMutation = useMutation({
     mutationFn: async (flightData: AddFlightFormValues) => {
       const { error } = await supabase
@@ -264,7 +252,7 @@ const Flights: React.FC = () => {
           airplane_tail_number: flightData.airplane_tail_number,
           route_id: flightData.route_id,
           departure_time: flightData.departure_time,
-          fare: flightData.fare,
+          fare: Number(flightData.fare),
           status: 'on_ground',
           progress_state: 0
         });
@@ -272,7 +260,6 @@ const Flights: React.FC = () => {
       if (error) throw error;
     },
     onSuccess: () => {
-      // Invalidate and refetch all relevant queries
       queryClient.invalidateQueries({ queryKey: ['flights'] });
       queryClient.invalidateQueries({ queryKey: ['flightsOnGround'] });
       
@@ -293,10 +280,8 @@ const Flights: React.FC = () => {
     },
   });
 
-  // Land flight mutation
   const landFlightMutation = useMutation({
     mutationFn: async (flightId: string) => {
-      // First get the flight details
       const { data: flightData, error: flightError } = await supabase
         .from('flights')
         .select('*')
@@ -305,7 +290,6 @@ const Flights: React.FC = () => {
         
       if (flightError) throw flightError;
       
-      // Update the flight status to 'on_ground'
       const { error: updateError } = await supabase
         .from('flights')
         .update({ status: 'on_ground' })
@@ -316,7 +300,6 @@ const Flights: React.FC = () => {
       return flightData;
     },
     onSuccess: () => {
-      // Invalidate and refetch all relevant queries
       queryClient.invalidateQueries({ queryKey: ['flights'] });
       queryClient.invalidateQueries({ queryKey: ['flightsInAir'] });
       queryClient.invalidateQueries({ queryKey: ['flightsOnGround'] });
@@ -338,7 +321,6 @@ const Flights: React.FC = () => {
     },
   });
 
-  // Setup form for adding a new flight
   const form = useForm<AddFlightFormValues>({
     resolver: zodResolver(addFlightSchema),
     defaultValues: {
@@ -351,19 +333,16 @@ const Flights: React.FC = () => {
     },
   });
 
-  // Handle add flight form submission
   const onSubmit = (values: AddFlightFormValues) => {
     addFlightMutation.mutate(values);
   };
 
-  // Calculate pagination
   const totalPages = flights ? Math.ceil(flights.length / itemsPerPage) : 0;
   const paginatedFlights = flights?.slice(
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
   );
 
-  // Format date function
   const formatDate = (dateString: string | null | undefined) => {
     if (!dateString) return 'N/A';
     try {
@@ -373,7 +352,6 @@ const Flights: React.FC = () => {
     }
   };
 
-  // Get status badge class
   const getStatusBadge = (status: string) => {
     switch (status.toUpperCase()) {
       case 'SCHEDULED':
@@ -392,7 +370,6 @@ const Flights: React.FC = () => {
     }
   };
 
-  // Handle land flight
   const handleLandFlight = (flightId: string) => {
     landFlightMutation.mutate(flightId);
   };
@@ -552,7 +529,6 @@ const Flights: React.FC = () => {
           </TabsTrigger>
         </TabsList>
 
-        {/* All Flights Tab */}
         <TabsContent value="all">
           {flightsLoading ? (
             <div className="text-center py-10">Loading flights...</div>
@@ -663,7 +639,6 @@ const Flights: React.FC = () => {
           )}
         </TabsContent>
 
-        {/* In Air Tab */}
         <TabsContent value="in-air">
           <div className="space-y-6">
             {inAirLoading ? (
@@ -736,7 +711,6 @@ const Flights: React.FC = () => {
               </div>
             )}
 
-            {/* People in Air Section */}
             <div className="mt-8">
               <h3 className="text-lg font-medium mb-4">People Currently In Air</h3>
               {peopleInAirLoading ? (
@@ -781,7 +755,6 @@ const Flights: React.FC = () => {
           </div>
         </TabsContent>
 
-        {/* On Ground Tab */}
         <TabsContent value="on-ground">
           <div className="space-y-6">
             {onGroundLoading ? (
@@ -845,7 +818,6 @@ const Flights: React.FC = () => {
               </div>
             )}
 
-            {/* People on Ground Section */}
             <div className="mt-8">
               <h3 className="text-lg font-medium mb-4">People Currently On Ground</h3>
               {peopleOnGroundLoading ? (
@@ -895,4 +867,3 @@ const Flights: React.FC = () => {
 };
 
 export default Flights;
-
