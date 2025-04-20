@@ -14,12 +14,12 @@ import {
 } from '@/components/ui/table';
 
 const CrewManagement: React.FC = () => {
-  // Basic query to get pilots for example
+  // Basic query to get pilots
   const { data: pilots, isLoading } = useQuery({
     queryKey: ['pilots'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('people')
+        .from('persons')
         .select('*')
         .eq('role', 'PILOT');
       

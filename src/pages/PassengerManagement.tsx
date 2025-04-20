@@ -19,7 +19,7 @@ const PassengerManagement: React.FC = () => {
     queryKey: ['passengers'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('people')
+        .from('persons')
         .select('*')
         .eq('role', 'PASSENGER');
       
