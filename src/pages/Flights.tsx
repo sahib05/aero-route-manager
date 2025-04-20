@@ -256,7 +256,7 @@ const Flights: React.FC = () => {
           status: 'on_ground',
           progress_state: 0
         });
-        
+      
       if (error) throw error;
     },
     onSuccess: () => {
